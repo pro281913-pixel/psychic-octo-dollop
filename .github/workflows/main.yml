@@ -1,0 +1,37 @@
+name: Windows RDP via Tailscale
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rdp:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+    - name: Create RDP User
+      run: |
+        net user MAAZONLINE Admin@123 /add
+        net localgroup administrators MAAZONLINE /add
+
+    - name: Enable RDP
+      run: |
+        reg add "HKLM\System\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+        Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+    - name: Install Tailscale
+      run: |
+        choco install tailscale -y
+
+    - name: Connect to Tailscale
+      run: |
+        "C:\Program Files\Tailscale\tailscale.exe" up --authkey=PASTE_YOUR_TAILSCALE_AUTH_KEY_HERE --hostname=github-rdp
+
+    - name: Show Tailscale IP
+      run: |
+        "C:\Program Files\Tailscale\tailscale.exe" ip -4
+
+    - name: Keep RDP Alive
+      run: |
+        echo "RDP is ready. Do not close this job."
+        timeout /t 21600
